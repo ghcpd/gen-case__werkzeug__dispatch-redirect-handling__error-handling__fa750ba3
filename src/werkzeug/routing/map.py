@@ -497,6 +497,8 @@ class MapAdapter:
         try:
             endpoint, args = self.match(path_info, method)
             return view_func(endpoint, args)
+        except RequestRedirect as e:
+            return e.get_response()
         except HTTPException as e:
             if catch_http_exceptions:
                 return e
