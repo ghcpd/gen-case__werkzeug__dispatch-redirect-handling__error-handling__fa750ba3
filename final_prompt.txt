@@ -1,0 +1,58 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: pallets/werkzeug
+- Local repo: /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo  (read & edit files here)
+- Docker container: bugbash-8bb5f747  (test here, repo mounted at /repo)
+
+## Problem Statement
+## URL redirect handling broken after upgrading Werkzeug
+
+After upgrading to the latest version of Werkzeug, our application started crashing whenever a user hits a URL that should trigger a redirect. For example, we have routes with trailing slashes and previously visiting `/foo` would just redirect to `/foo/` with a 308 status. Now instead of getting the redirect response, we're seeing an unhandled exception blow up.
+
+Our WSGI app uses the built-in request dispatching mechanism, and we pass a view function that handles matched endpoints. The redirect case used to just work transparently — the dispatcher would return the redirect as a normal response. Now it's raising an exception that crashes the whole request unless we explicitly opt into catching all HTTP errors, which we don't want to do because we need fine-grained control over error handling.
+
+This is breaking our entire application in production. Every URL that doesn't have an exact match but has a redirect equivalent (like missing trailing slashes) is now a 500 error instead of a clean 308 redirect.
+
+I initially thought this might be related to some change in how our reverse proxy handles redirects, or maybe a Python version incompatibility (we recently updated to 3.12), but I've been able to reproduce it with a minimal WSGI setup so it's definitely in Werkzeug itself.
+
+**Environment:**
+- Python 3.12.1
+- Werkzeug latest from pip
+- Running behind nginx on Ubuntu 22.04
+- Previously working fine on older Werkzeug
+
+**What I expected:** Visiting a URL that needs a trailing slash redirect should return a 308 redirect response automatically during dispatch.
+
+**What happens instead:** The application crashes with an unhandled redirect exception. Our error monitoring is lighting up with these.
+
+Is it possible something changed in how HTTP exceptions are handled during dispatching? It feels like redirects used to be treated as a special case but now they're being treated like any other error.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-8bb5f747 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-8bb5f747 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::test_dispatch -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-8bb5f747 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::test_dispatch -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
