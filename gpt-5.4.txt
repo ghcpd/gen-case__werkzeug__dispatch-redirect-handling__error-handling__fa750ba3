@@ -1,0 +1,995 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `a4437d18-afa6-4d91-b464-6565efb4f941`  
+> - **Started:** 4/27/2026, 2:32:10 PM  
+> - **Duration:** 1m 22s  
+> - **Exported:** 4/27/2026, 2:33:32 PM  
+
+---
+
+<sub>⏱️ 2s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_d5286b20.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 8s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_d5286b20.txt.**
+
+/tmp/prompt_d5286b20.txt
+
+<details>
+<summary>59 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/werkzeug
+7. - Local repo: /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo  (read & edit files here)
+8. - Docker container: bugbash-8bb5f747  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. ## URL redirect handling broken after upgrading Werkzeug
+12. 
+13. After upgrading to the latest version of Werkzeug, our application started crashing whenever a user hits a URL that should trigger a redirect. For example, we have routes with trailing slashes and previously visiting `/foo` would just redirect to `/foo/` with a 308 status. Now instead of getting the redirect response, we're seeing an unhandled exception blow up.
+14. 
+15. Our WSGI app uses the built-in request dispatching mechanism, and we pass a view function that handles matched endpoints. The redirect case used to just work transparently — the dispatcher would return the redirect as a normal response. Now it's raising an exception that crashes the whole request unless we explicitly opt into catching all HTTP errors, which we don't want to do because we need fine-grained control over error handling.
+16. 
+17. This is breaking our entire application in production. Every URL that doesn't have an exact match but has a redirect equivalent (like missing trailing slashes) is now a 500 error instead of a clean 308 redirect.
+18. 
+19. I initially thought this might be related to some change in how our reverse proxy handles redirects, or maybe a Python version incompatibility (we recently updated to 3.12), but I've been able to reproduce it with a minimal WSGI setup so it's definitely in Werkzeug itself.
+20. 
+21. **Environment:**
+22. - Python 3.12.1
+23. - Werkzeug latest from pip
+24. - Running behind nginx on Ubuntu 22.04
+25. - Previously working fine on older Werkzeug
+26. 
+27. **What I expected:** Visiting a URL that needs a trailing slash redirect should return a 308 redirect response automatically during dispatch.
+28. 
+29. **What happens instead:** The application crashes with an unhandled redirect exception. Our error monitoring is lighting up with these.
+30. 
+31. Is it possible something changed in how HTTP exceptions are handled during dispatching? It feels like redirects used to be treated as a special case but now they're being treated like any other error.
+32. 
+33. ## Setup (if needed)
+34. ```bash
+35. docker exec bugbash-8bb5f747 bash -c "cd /repo && pip install -e ."
+36. ```
+37. 
+38. ## Testing
+39. Files are bind-mounted — edits in /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo are immediately visible
+40. in the container. No sync step is needed.
+41. ```bash
+42. docker exec bugbash-8bb5f747 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::test_dispatch -xvs"
+43. ```
+44. 
+45. ## Workflow
+46. 1. **Explore**: Read and explore the source code at /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo.
+47.    Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+48. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+49. 3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo.
+50. 4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+51.    docker exec bugbash-8bb5f747 bash -c "cd /repo && python3 -m pytest tests/test_routing.py::test_dispatch -xvs"
+52. 5. **Iterate** until all tests pass.
+53. 6. **Final Patch**: Run `cd /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo && git diff` to output the final patch.
+54. 
+55. IMPORTANT:
+56. - Only modify files necessary to fix the bug.
+57. - Do NOT refactor or change unrelated code.
+58. - Ensure ALL existing tests still pass.
+59.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### 💬 Copilot
+
+I’ve got the issue scoped to request dispatch and redirect exceptions. Next I’m tracing the routing path in `src/` to find where redirect HTTP exceptions stopped being turned into responses.
+
+---
+
+<sub>⏱️ 16s</sub>
+
+### ✅ `rg`
+
+**dispatch\(|RequestRedirect|HTTPException|catch_http_exceptions|trap_http_exception|RoutingException**
+
+"dispatch\(|RequestRedirect|HTTPException|catch_http_exceptions|trap_http_exception|RoutingException" in **/*.py (src)
+
+<details>
+<summary>78 matches</summary>
+
+```
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py:7:from ..exceptions import HTTPException
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py:43:class RoutingException(Exception):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py:51:class RequestRedirect(HTTPException, RoutingException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py:72:class RequestPath(RoutingException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py:82:class RequestAliasRedirect(RoutingException):  # noqa: B903
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py:91:class BuildError(RoutingException, LookupError):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/_reloader.py:269:            def dispatch(self, event: FileSystemEvent) -> None:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/_reloader.py:280:                super().dispatch(event)
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:10:    from werkzeug.exceptions import HTTPException, NotFound
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:19:        except HTTPException as e:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:42:        except HTTPException as e:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:69:class HTTPException(Exception):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:200:class BadRequest(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:274:class Unauthorized(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:346:class Forbidden(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:361:class NotFound(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:374:class MethodNotAllowed(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:410:class NotAcceptable(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:426:class RequestTimeout(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:439:class Conflict(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:456:class Gone(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:470:class LengthRequired(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:484:class PreconditionFailed(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:497:class RequestEntityTooLarge(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:542:class RequestURITooLarge(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:555:class UnsupportedMediaType(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:568:class RequestedRangeNotSatisfiable(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:604:class ExpectationFailed(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:616:class ImATeapot(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:629:class MisdirectedRequest(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:642:class UnprocessableEntity(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:656:class Locked(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:666:class FailedDependency(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:681:class PreconditionRequired(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:700:class _RetryAfter(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:756:class RequestHeaderFieldsTooLarge(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:768:class UnavailableForLegalReasons(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:779:class InternalServerError(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:809:class NotImplemented(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:820:class BadGateway(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:856:class GatewayTimeout(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:867:class HTTPVersionNotSupported(HTTPException):
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:879:default_exceptions: dict[int, type[HTTPException]] = {}
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:885:            is_http_exception = issubclass(obj, HTTPException)
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:911:        mapping: dict[int, type[HTTPException]] | None = None,
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:912:        extra: dict[int, type[HTTPException]] | None = None,
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:926:            raise HTTPException(response=code)
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py:935:    """Raises an :py:exc:`HTTPException` for the given status code or WSGI
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py:99:will raise a ``RequestRedirect`` exception. Both are subclasses of
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py:100:``HTTPException`` so you can use those errors as responses in the
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py:121:from .exceptions import RequestRedirect as RequestRedirect
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py:122:from .exceptions import RoutingException as RoutingException
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:15:from ..exceptions import HTTPException
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:26:from .exceptions import RequestRedirect
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:448:    def dispatch(
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:453:        catch_http_exceptions: bool = False,
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:461:        error messages you can pass it ``catch_http_exceptions=True`` and
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:480:                return urls.dispatch(lambda e, v: views[e](request, **v),
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:481:                                     catch_http_exceptions=True)
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:494:        :param catch_http_exceptions: set to `True` to catch any of the
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:495:                                      werkzeug :class:`HTTPException`\\s.
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:500:        except HTTPException as e:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:501:            if catch_http_exceptions:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:546:        - you receive a `RequestRedirect` exception with a `new_url`
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:550:          You can use the `RequestRedirect` instance as response-like object
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:551:          similar to all other subclasses of `HTTPException`.
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:566:        All of the exceptions raised are subclasses of `HTTPException` so they
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:588:        RequestRedirect: http://example.com/downloads/
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:647:            raise RequestRedirect(
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:651:            raise RequestRedirect(
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:674:                    raise RequestRedirect(redirect_url)
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:692:                raise RequestRedirect(
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:715:        except RequestRedirect:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:717:        except HTTPException:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py:730:        except HTTPException:
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/rules.py:420:        `RequestRedirect` exception with the target for the redirect.
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/wrappers/request.py:184:        from ..exceptions import HTTPException
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/wrappers/request.py:192:                except HTTPException as e:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `bash`
+
+**Run baseline dispatch test in container**
+
+$ cd /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo && docker exec bugbash-8bb5f747 bash -c 'cd /repo && python3 -m pytest tests/test_routing.py::test_dispatch -xvs'
+
+<details>
+<summary>144 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 1 item
+
+tests/test_routing.py::test_dispatch FAILED
+
+=================================== FAILURES ===================================
+________________________________ test_dispatch _________________________________
+
+    def test_dispatch():
+        env = create_environ("/")
+        map = r.Map([r.Rule("/", endpoint="root"), r.Rule("/foo/", endpoint="foo")])
+        adapter = map.bind_to_environ(env)
+    
+        raise_this = None
+    
+        def view_func(endpoint, values):
+            if raise_this is not None:
+                raise raise_this
+            return Response(repr((endpoint, values)))
+    
+        def dispatch(path, quiet=False):
+            return Response.force_type(
+                adapter.dispatch(view_func, path, catch_http_exceptions=quiet), env
+            )
+    
+        assert dispatch("/").data == b"('root', {})"
+>       assert dispatch("/foo").status_code == 308
+
+tests/test_routing.py:594: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_routing.py:590: in dispatch
+    adapter.dispatch(view_func, path, catch_http_exceptions=quiet), env
+src/werkzeug/routing/map.py:498: in dispatch
+    endpoint, args = self.match(path_info, method)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <werkzeug.routing.map.MapAdapter object at 0x7d0c28a5ff10>
+path_info = '/foo', method = 'GET', return_rule = False, query_args = {}
+websocket = False
+
+    def match(
+        self,
+        path_info: str | None = None,
+        method: str | None = None,
+        return_rule: bool = False,
+        query_args: t.Mapping[str, t.Any] | str | None = None,
+        websocket: bool | None = None,
+    ) -> tuple[t.Any | Rule, t.Mapping[str, t.Any]]:
+        """The usage is simple: you just pass the match method the current
+        path info as well as the method (which defaults to `GET`).  The
+        following things can then happen:
+    
+        - you receive a `NotFound` exception that indicates that no URL is
+          matching.  A `NotFound` exception is also a WSGI application you
+          can call to get a default page not found page (happens to be the
+          same object as `werkzeug.exceptions.NotFound`)
+    
+        - you receive a `MethodNotAllowed` exception that indicates that there
+          is a match for this URL but not for the current request method.
+          This is useful for RESTful applications.
+    
+        - you receive a `RequestRedirect` exception with a `new_url`
+          attribute.  This exception is used to notify you about a request
+          Werkzeug requests from your WSGI application.  This is for example the
+          case if you request ``/foo`` although the correct URL is ``/foo/``
+          You can use the `RequestRedirect` instance as response-like object
+          similar to all other subclasses of `HTTPException`.
+    
+        - you receive a ``WebsocketMismatch`` exception if the only
+          match is a WebSocket rule but the bind is an HTTP request, or
+          if the match is an HTTP rule but the bind is a WebSocket
+          request.
+    
+        - you get a tuple in the form ``(endpoint, arguments)`` if there is
+          a match (unless `return_rule` is True, in which case you get a tuple
+          in the form ``(rule, arguments)``)
+    
+        If the path info is not passed to the match method the default path
+        info of the map is used (defaults to the root URL if not defined
+        explicitly).
+    
+        All of the exceptions raised are subclasses of `HTTPException` so they
+        can be used as WSGI responses. They will all render generic error or
+        redirect pages.
+    
+        Here is a small example for matching:
+    
+        >>> m = Map([
+        ...     Rule('/', endpoint='index'),
+        ...     Rule('/downloads/', endpoint='downloads/index'),
+        ...     Rule('/downloads/<int:id>', endpoint='downloads/show')
+        ... ])
+        >>> urls = m.bind("example.com", "/")
+        >>> urls.match("/", "GET")
+        ('index', {})
+        >>> urls.match("/downloads/42")
+        ('downloads/show', {'id': 42})
+    
+        And here is what happens on redirect and missing URLs:
+    
+        >>> urls.match("/downloads")
+        Traceback (most recent call last):
+          ...
+        RequestRedirect: http://example.com/downloads/
+        >>> urls.match("/missing")
+        Traceback (most recent call last):
+          ...
+        NotFound: 404 Not Found
+    
+        :param path_info: the path info to use for matching.  Overrides the
+                          path info specified on binding.
+        :param method: the HTTP method used for matching.  Overrides the
+                       method specified on binding.
+        :param return_rule: return the rule that matched instead of just the
+                            endpoint (defaults to `False`).
+        :param query_args: optional query arguments that are used for
+                           automatic redirects as string or dictionary.  It's
+                           currently not possible to use the query arguments
+                           for URL matching.
+        :param websocket: Match WebSocket instead of HTTP requests. A
+            websocket request has a ``ws`` or ``wss``
+            :attr:`url_scheme`. This overrides that detection.
+    
+        .. versionadded:: 1.0
+            Added ``websocket``.
+    
+        .. versionchanged:: 0.8
+            ``query_args`` can be a string.
+    
+        .. versionadded:: 0.7
+            Added ``query_args``.
+    
+        .. versionadded:: 0.6
+            Added ``return_rule``.
+        """
+        self.map.update()
+    
+        if path_info is None:
+            path_info = self.path_info
+    
+        if query_args is None:
+            query_args = self.query_args or {}
+    
+        method = (method or self.default_method).upper()
+    
+        if websocket is None:
+            websocket = self.websocket
+    
+        if self.map.subdomain_matching:
+            domain_part = self.subdomain
+        elif self.map.host_matching:
+            domain_part = self.server_name
+        else:
+            domain_part = ""
+    
+        path_part = f"/{path_info.lstrip('/')}" if path_info else ""
+    
+        try:
+            result = self.map._matcher.match(domain_part, path_part, method, websocket)
+        except RequestPath as e:
+            # safe = https://url.spec.whatwg.org/#url-path-segment-string
+            new_path = quote(e.path_info, safe="!$&'()*+,/:;=@")
+>           raise RequestRedirect(
+                self.make_redirect_url(new_path, query_args)
+            ) from None
+E           werkzeug.routing.exceptions.RequestRedirect: 308 Permanent Redirect: http://localhost/foo/
+
+src/werkzeug/routing/map.py:647: RequestRedirect
+=========================== short test summary info ============================
+FAILED tests/test_routing.py::test_dispatch - werkzeug.routing.exceptions.Req...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.43s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### 💬 Copilot
+
+The failure is exactly the reported regression: `MapAdapter.dispatch` is re-raising `RequestRedirect` instead of returning it as a response. I’m reading the dispatch implementation now to patch only that behavior.
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py.**
+
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py (lines 448-520)
+
+<details>
+<summary>73 lines</summary>
+
+```
+448.     def dispatch(
+449.         self,
+450.         view_func: t.Callable[[str, t.Mapping[str, t.Any]], WSGIApplication],
+451.         path_info: str | None = None,
+452.         method: str | None = None,
+453.         catch_http_exceptions: bool = False,
+454.     ) -> WSGIApplication:
+455.         """Does the complete dispatching process.  `view_func` is called with
+456.         the endpoint and a dict with the values for the view.  It should
+457.         look up the view function, call it, and return a response object
+458.         or WSGI application.  http exceptions are not caught by default
+459.         so that applications can display nicer error messages by just
+460.         catching them by hand.  If you want to stick with the default
+461.         error messages you can pass it ``catch_http_exceptions=True`` and
+462.         it will catch the http exceptions.
+463. 
+464.         Here a small example for the dispatch usage::
+465. 
+466.             from werkzeug.wrappers import Request, Response
+467.             from werkzeug.wsgi import responder
+468.             from werkzeug.routing import Map, Rule
+469. 
+470.             def on_index(request):
+471.                 return Response('Hello from the index')
+472. 
+473.             url_map = Map([Rule('/', endpoint='index')])
+474.             views = {'index': on_index}
+475. 
+476.             @responder
+477.             def application(environ, start_response):
+478.                 request = Request(environ)
+479.                 urls = url_map.bind_to_environ(environ)
+480.                 return urls.dispatch(lambda e, v: views[e](request, **v),
+481.                                      catch_http_exceptions=True)
+482. 
+483.         Keep in mind that this method might return exception objects, too, so
+484.         use :class:`Response.force_type` to get a response object.
+485. 
+486.         :param view_func: a function that is called with the endpoint as
+487.                           first argument and the value dict as second.  Has
+488.                           to dispatch to the actual view function with this
+489.                           information.  (see above)
+490.         :param path_info: the path info to use for matching.  Overrides the
+491.                           path info specified on binding.
+492.         :param method: the HTTP method used for matching.  Overrides the
+493.                        method specified on binding.
+494.         :param catch_http_exceptions: set to `True` to catch any of the
+495.                                       werkzeug :class:`HTTPException`\\s.
+496.         """
+497.         try:
+498.             endpoint, args = self.match(path_info, method)
+499.             return view_func(endpoint, args)
+500.         except HTTPException as e:
+501.             if catch_http_exceptions:
+502.                 return e
+503.             raise
+504. 
+505.     @t.overload
+506.     def match(
+507.         self,
+508.         path_info: str | None = None,
+509.         method: str | None = None,
+510.         return_rule: t.Literal[False] = False,
+511.         query_args: t.Mapping[str, t.Any] | str | None = None,
+512.         websocket: bool | None = None,
+513.     ) -> tuple[t.Any, t.Mapping[str, t.Any]]: ...
+514. 
+515.     @t.overload
+516.     def match(
+517.         self,
+518.         path_info: str | None = None,
+519.         method: str | None = None,
+520.         return_rule: t.Literal[True] = True,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py.**
+
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/exceptions.py (lines 1-120)
+
+<details>
+<summary>120 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import difflib
+4. import typing as t
+5. 
+6. from ..exceptions import BadRequest
+7. from ..exceptions import HTTPException
+8. from ..utils import cached_property
+9. from ..utils import redirect
+10. 
+11. if t.TYPE_CHECKING:
+12.     from _typeshed.wsgi import WSGIEnvironment
+13. 
+14.     from ..wrappers.request import Request
+15.     from ..wrappers.response import Response
+16.     from .map import MapAdapter
+17.     from .rules import Rule
+18. 
+19. 
+20. class DuplicateRuleError(Exception):
+21.     """Raised if a :class:`.Rule` is added to a :class:`.Map` that is equal to
+22.     an existing rule in the map.
+23. 
+24.     :param existing: The existing rule that was duplicated.
+25.     :param duplicate: The new rule that duplicates the existing rule.
+26. 
+27.     .. versionadded:: 3.2
+28.     """
+29. 
+30.     def __init__(self, existing: Rule, duplicate: Rule) -> None:
+31.         super().__init__()
+32. 
+33.         self.existing = existing
+34.         """The existing rule that was duplicated."""
+35. 
+36.         self.duplicate = duplicate
+37.         """The new rule that duplicates the existing rule."""
+38. 
+39.     def __str__(self) -> str:
+40.         return repr(self.existing)
+41. 
+42. 
+43. class RoutingException(Exception):
+44.     """Special exceptions that require the application to redirect, notifying
+45.     about missing urls, etc.
+46. 
+47.     :internal:
+48.     """
+49. 
+50. 
+51. class RequestRedirect(HTTPException, RoutingException):
+52.     """Raise if the map requests a redirect. This is for example the case if
+53.     `strict_slashes` are activated and an url that requires a trailing slash.
+54. 
+55.     The attribute `new_url` contains the absolute destination url.
+56.     """
+57. 
+58.     code = 308
+59. 
+60.     def __init__(self, new_url: str) -> None:
+61.         super().__init__(new_url)
+62.         self.new_url = new_url
+63. 
+64.     def get_response(
+65.         self,
+66.         environ: WSGIEnvironment | Request | None = None,
+67.         scope: dict[str, t.Any] | None = None,
+68.     ) -> Response:
+69.         return redirect(self.new_url, self.code)
+70. 
+71. 
+72. class RequestPath(RoutingException):
+73.     """Internal exception."""
+74. 
+75.     __slots__ = ("path_info",)
+76. 
+77.     def __init__(self, path_info: str) -> None:
+78.         super().__init__()
+79.         self.path_info = path_info
+80. 
+81. 
+82. class RequestAliasRedirect(RoutingException):  # noqa: B903
+83.     """This rule is an alias and wants to redirect to the canonical URL."""
+84. 
+85.     def __init__(self, matched_values: t.Mapping[str, t.Any], endpoint: t.Any) -> None:
+86.         super().__init__()
+87.         self.matched_values = matched_values
+88.         self.endpoint = endpoint
+89. 
+90. 
+91. class BuildError(RoutingException, LookupError):
+92.     """Raised if the build system cannot find a URL for an endpoint with the
+93.     values provided.
+94.     """
+95. 
+96.     def __init__(
+97.         self,
+98.         endpoint: t.Any,
+99.         values: t.Mapping[str, t.Any],
+100.         method: str | None,
+101.         adapter: MapAdapter | None = None,
+102.     ) -> None:
+103.         super().__init__(endpoint, values, method)
+104.         self.endpoint = endpoint
+105.         self.values = values
+106.         self.method = method
+107.         self.adapter = adapter
+108. 
+109.     @cached_property
+110.     def suggested(self) -> Rule | None:
+111.         return self.closest_rule(self.adapter)
+112. 
+113.     def closest_rule(self, adapter: MapAdapter | None) -> Rule | None:
+114.         def _score_rule(rule: Rule) -> float:
+115.             return sum(
+116.                 [
+117.                     0.98
+118.                     * difflib.SequenceMatcher(
+119.                         # endpoints can be any type, compare as strings
+120.                         None,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py.**
+
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/exceptions.py (lines 69-150)
+
+<details>
+<summary>82 lines</summary>
+
+```
+69. class HTTPException(Exception):
+70.     """The base class for all HTTP exceptions. This exception can be called as a WSGI
+71.     application to render a default error page or you can catch the subclasses
+72.     of it independently and render nicer error messages.
+73. 
+74.     .. versionchanged:: 2.1
+75.         Removed the ``wrap`` class method.
+76.     """
+77. 
+78.     code: int | None = None
+79.     description: str | None = None
+80. 
+81.     def __init__(
+82.         self,
+83.         description: str | None = None,
+84.         response: SansIOResponse | None = None,
+85.     ) -> None:
+86.         super().__init__()
+87.         if description is not None:
+88.             self.description = description
+89.         if response is not None and description is not None:
+90.             warnings.warn(
+91.                 "When the 'response' argument is given, 'description' is"
+92.                 " ignored because the pre-built response is returned as-is"
+93.                 " by get_response().",
+94.                 stacklevel=2,
+95.             )
+96.         self.response = response
+97. 
+98.     @property
+99.     def name(self) -> str:
+100.         """The status name."""
+101.         try:
+102.             return HTTPStatus(self.code or 0).phrase
+103.         except ValueError:
+104.             return "Unknown"
+105. 
+106.     def get_description(
+107.         self,
+108.         environ: WSGIEnvironment | None = None,
+109.         scope: dict[str, t.Any] | None = None,
+110.     ) -> str:
+111.         """Get the description."""
+112.         if self.description is None:
+113.             description = ""
+114.         else:
+115.             description = self.description
+116. 
+117.         description = escape(description).replace("\n", Markup("<br>"))
+118.         return f"<p>{description}</p>"
+119. 
+120.     def get_body(
+121.         self,
+122.         environ: WSGIEnvironment | None = None,
+123.         scope: dict[str, t.Any] | None = None,
+124.     ) -> str:
+125.         """Get the HTML body."""
+126.         return (
+127.             "<!doctype html>\n"
+128.             "<html lang=en>\n"
+129.             f"<title>{self.code} {escape(self.name)}</title>\n"
+130.             f"<h1>{escape(self.name)}</h1>\n"
+131.             f"{self.get_description(environ)}\n"
+132.         )
+133. 
+134.     def get_headers(
+135.         self,
+136.         environ: WSGIEnvironment | None = None,
+137.         scope: dict[str, t.Any] | None = None,
+138.     ) -> list[tuple[str, str]]:
+139.         """Get a list of headers."""
+140.         return [("Content-Type", "text/html; charset=utf-8")]
+141. 
+142.     @t.overload
+143.     def get_response(
+144.         self,
+145.         environ: WSGIEnvironment | WSGIRequest | None = ...,
+146.         scope: None = None,
+147.     ) -> WSGIResponse: ...
+148.     @t.overload
+149.     def get_response(
+150.         self,
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `rg`
+
+**RequestRedirect|dispatch\(**
+
+"RequestRedirect|dispatch\(" (CHANGES.rst, src/werkzeug/routing/__init__.py)
+
+```
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py:99:will raise a ``RequestRedirect`` exception. Both are subclasses of
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py:121:from .exceptions import RequestRedirect as RequestRedirect
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/CHANGES.rst:1070:-   Make the argument to ``RequestRedirect.get_response`` optional.
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/CHANGES.rst:1341:-   Change ``RequestRedirect`` code from 301 to 308, preserving the verb
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/CHANGES.rst:2808:- `RequestRedirect` is now a subclass of `HTTPException` and uses a
+```
+
+
+---
+
+<sub>⏱️ 31s</sub>
+
+### ✅ `bash`
+
+**Inspect dispatch history with git blame**
+
+$ cd /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo && git --no-pager blame -L 497,503 src/werkzeug/routing/map.py
+
+<details>
+<summary>8 lines</summary>
+
+```
+^d61a5b5 (Copilot CLI 2026-04-27 14:31:47 +0000 497)         try:
+^d61a5b5 (Copilot CLI 2026-04-27 14:31:47 +0000 498)             endpoint, args = self.match(path_info, method)
+^d61a5b5 (Copilot CLI 2026-04-27 14:31:47 +0000 499)             return view_func(endpoint, args)
+^d61a5b5 (Copilot CLI 2026-04-27 14:31:47 +0000 500)         except HTTPException as e:
+^d61a5b5 (Copilot CLI 2026-04-27 14:31:47 +0000 501)             if catch_http_exceptions:
+^d61a5b5 (Copilot CLI 2026-04-27 14:31:47 +0000 502)                 return e
+^d61a5b5 (Copilot CLI 2026-04-27 14:31:47 +0000 503)             raise
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### 💬 Copilot
+
+I found a strong clue in the history notes: `RequestRedirect` became an `HTTPException`. That would make a generic `except HTTPException` path accidentally treat redirects like errors unless `dispatch` still special-cases them.
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/CHANGES.rst.**
+
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/CHANGES.rst (lines 2798-2815)
+
+<details>
+<summary>18 lines</summary>
+
+```
+2798. 
+2799. Released Feb 14th 2008, codename Faustkeil.
+2800. 
+2801. - Added `AnyConverter` to the routing system.
+2802. - Added `werkzeug.contrib.securecookie`
+2803. - Exceptions have a ``get_response()`` method that return a response object
+2804. - fixed the path ordering bug (#293), thanks Thomas Johansson
+2805. - `BaseReporterStream` is now part of the werkzeug contrib module.  From
+2806.   Werkzeug 0.3 onwards you will have to import it from there.
+2807. - added `DispatcherMiddleware`.
+2808. - `RequestRedirect` is now a subclass of `HTTPException` and uses a
+2809.   301 status code instead of 302.
+2810. - `url_encode` and `url_decode` can optionally treat keys as unicode strings
+2811.   now, too.
+2812. - `werkzeug.script` has a different caller format for boolean arguments now.
+2813. - renamed `lazy_property` to `cached_property`.
+2814. - added `import_string`.
+2815. - added is_* properties to request objects.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 38s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py.**
+
+/tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/__init__.py (lines 88-110)
+
+<details>
+<summary>23 lines</summary>
+
+```
+88.     c = m.bind('example.com', '/', 'kb')
+89. 
+90.     c.match("/")
+91.     ('kb/index', {})
+92. 
+93.     c.match("/browse/42/23")
+94.     ('kb/browse', {'id': 42, 'page': 23})
+95. 
+96. If matching fails you get a ``NotFound`` exception, if the rule thinks
+97. it's a good idea to redirect (for example because the URL was defined
+98. to have a slash at the end but the request was missing that slash) it
+99. will raise a ``RequestRedirect`` exception. Both are subclasses of
+100. ``HTTPException`` so you can use those errors as responses in the
+101. application.
+102. 
+103. If matching succeeded but the URL rule was incompatible to the given
+104. method (for example there were only rules for ``GET`` and ``HEAD`` but
+105. routing tried to match a ``POST`` request) a ``MethodNotAllowed``
+106. exception is raised.
+107. """
+108. 
+109. from .converters import AnyConverter as AnyConverter
+110. from .converters import BaseConverter as BaseConverter
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 48s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py\n@@\n         try:\n             endpoint, args = self.match(path_info, method)\n             return view_func(endpoint, args)\n+        except RequestRedirect as e:\n+            return e\n         except HTTPException as e:\n             if catch_http_exceptions:\n                 return e\n             raise\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo/src/werkzeug/routing/map.py
+```
+
+
+---
+
+<sub>⏱️ 58s</sub>
+
+### 💬 Copilot
+
+The patch is in: `dispatch` now always returns `RequestRedirect` as a response object, while leaving other `HTTPException` handling unchanged. I’m running the routing tests in the container to make sure the fix restores redirects without broadening error catching.
+
+---
+
+<sub>⏱️ 1m 2s</sub>
+
+### ✅ `bash`
+
+**Run targeted and routing tests in container**
+
+$ cd /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo && docker exec bugbash-8bb5f747 bash -c 'cd /repo && python3 -m pytest tests/test_routing.py::test_dispatch -xvs && python3 -m pytest tests/test_routing.py -q'
+
+<details>
+<summary>14 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: timeout-2.4.0, anyio-4.12.1
+collecting ... collected 1 item
+
+tests/test_routing.py::test_dispatch PASSED
+
+============================== 1 passed in 0.07s ===============================
+........................................................................ [ 48%]
+........................................................................ [ 97%]
+....                                                                     [100%]
+148 passed in 2.55s
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 6s</sub>
+
+### ✅ `bash`
+
+**Show final patch diff**
+
+$ cd /tmp/bugbash_gen-case__werkzeug__dispatch-redirect-handling__error-handling__fa750ba3_gpt-5.4__p_mx41i/repo && git --no-pager diff -- src/werkzeug/routing/map.py
+
+<details>
+<summary>14 lines</summary>
+
+```diff
+diff --git a/src/werkzeug/routing/map.py b/src/werkzeug/routing/map.py
+index ad25f43..e281325 100644
+--- a/src/werkzeug/routing/map.py
++++ b/src/werkzeug/routing/map.py
+@@ -497,6 +497,8 @@ class MapAdapter:
+         try:
+             endpoint, args = self.match(path_info, method)
+             return view_func(endpoint, args)
++        except RequestRedirect as e:
++            return e
+         except HTTPException as e:
+             if catch_http_exceptions:
+                 return e
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 22s</sub>
+
+### 💬 Copilot
+
+Fixed the redirect regression in `MapAdapter.dispatch`: it now returns `RequestRedirect` responses unconditionally again, instead of letting them fall through the generic `HTTPException` path and crash unless `catch_http_exceptions=True`.
+
+**Patch**
+```diff
+diff --git a/src/werkzeug/routing/map.py b/src/werkzeug/routing/map.py
+index ad25f43..e281325 100644
+--- a/src/werkzeug/routing/map.py
++++ b/src/werkzeug/routing/map.py
+@@ -497,6 +497,8 @@ class MapAdapter:
+         try:
+             endpoint, args = self.match(path_info, method)
+             return view_func(endpoint, args)
++        except RequestRedirect as e:
++            return e
+         except HTTPException as e:
+             if catch_http_exceptions:
+                 return e
+```
+
+This preserves the existing fine-grained error behavior for other HTTP exceptions while restoring the historical transparent 308 redirect behavior for routing redirects.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>
